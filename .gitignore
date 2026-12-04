@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Project SQLite database & VS Code settings
+*.db
+*.sqlite
+.vscode/
