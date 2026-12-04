@@ -1,7 +1,5 @@
 
--- =========================================
--- Task Management System - Database Schema
--- =========================================
+--  Database Schema
 
 -- 1. USERS TABLE
 CREATE TABLE IF NOT EXISTS users (

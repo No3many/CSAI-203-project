@@ -18,7 +18,7 @@ from functools import wraps
 
 # Create Authentication Blueprint
 auth_bp = Blueprint("auth", __name__)
-# Protect pages that require a logged-in user
+# Protect pages require a logged-in user
 def login_required(view_function):
 
     @wraps(view_function)
@@ -43,7 +43,7 @@ def login_required(view_function):
     return wrapped_view
 
 
-# Protect pages that require an Administrator
+# Protect pages require an Administrator
 def admin_required(view_function):
 
     @wraps(view_function)

@@ -27,7 +27,7 @@ class UserRepository:
         finally:
             connection.close()
 
-    # Find a user by username
+    #  user by username
     def get_by_username(self, username):
 
         connection = get_connection()
@@ -53,7 +53,7 @@ class UserRepository:
         finally:
             connection.close()
 
-    # Find a user by ID
+    #  user by ID
     def get_by_id(self, user_id):
 
         connection = get_connection()
@@ -79,7 +79,7 @@ class UserRepository:
         finally:
             connection.close()
 
-    # Update user account status
+    # Update account status
     def update_active_status(self, user_id, is_active):
 
         connection = get_connection()

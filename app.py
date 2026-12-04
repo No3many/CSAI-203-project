@@ -18,11 +18,7 @@ def create_app():
     def home():
         return render_template("home.html")
 
-    # Register feature blueprints here after their controllers are implemented.
-    # Example:
-    # from controllers.auth_controller import auth_bp
-    # app.register_blueprint(auth_bp)
-
+  
     return app
 
 
