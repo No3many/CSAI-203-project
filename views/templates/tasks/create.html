@@ -4,81 +4,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Task - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+    <div class="container">
+        <h1>Create Task</h1>
 
-    <h1>Create Task</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-list">
+                    {% for message in messages %}
+                        <li class="flash-msg">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
 
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+        <form method="POST" action="{{ url_for('tasks.create_task') }}">
+            <div class="form-group">
+                <label for="title">Title *</label>
+                <input type="text" id="title" name="title" maxlength="150" value="{{ form.get('title', '') }}" required>
+            </div>
 
-    <form method="POST" action="{{ url_for('tasks.create_task') }}">
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4">{{ form.get('description', '') }}</textarea>
+            </div>
 
-        <label for="title">Title:</label>
-        <input
-            type="text"
-            id="title"
-            name="title"
-            maxlength="150"
-            value="{{ form.get('title', '') }}"
-            required
-        >
+            <div class="form-group">
+                <label for="due_date">Due Date</label>
+                <input type="date" id="due_date" name="due_date" value="{{ form.get('due_date', '') }}">
+            </div>
 
-        <br><br>
+            <div class="form-group">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                    {% for p in priorities %}
+                        <option value="{{ p }}" {% if form.get('priority', 'Medium') == p %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-        <label for="description">Description:</label>
-        <br>
-        <textarea id="description" name="description" rows="4" cols="40">{{ form.get('description', '') }}</textarea>
+            <div class="form-group">
+                <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    <option value="">No category</option>
+                    {% for category in categories %}
+                        <option value="{{ category['id'] }}" {% if form.get('category_id') == category['id']|string %}selected{% endif %}>
+                            {{ category['name'] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
 
-        <br><br>
-
-        <label for="due_date">Due Date:</label>
-        <input
-            type="date"
-            id="due_date"
-            name="due_date"
-            value="{{ form.get('due_date', '') }}"
-        >
-
-        <br><br>
-
-        <label for="priority">Priority:</label>
-        <select id="priority" name="priority">
-            {% for p in priorities %}
-                <option value="{{ p }}"
-                    {% if form.get('priority', 'Medium') == p %}selected{% endif %}>
-                    {{ p }}
-                </option>
-            {% endfor %}
-        </select>
-
-        <br><br>
-
-        <label for="category_id">Category:</label>
-        <select id="category_id" name="category_id">
-            <option value="">No category</option>
-            {% for category in categories %}
-                <option value="{{ category['id'] }}"
-                    {% if form.get('category_id') == category['id']|string %}selected{% endif %}>
-                    {{ category['name'] }}
-                </option>
-            {% endfor %}
-        </select>
-
-        <br><br>
-
-        <button type="submit">Save Task</button>
-
-    </form>
-
-    <p>
-        <a href="{{ url_for('tasks.list_tasks') }}">Back to My Tasks</a>
-    </p>
-
+            <div class="nav-links">
+                <button type="submit">Save Task</button>
+                <a href="{{ url_for('tasks.list_tasks') }}">Cancel</a>
+            </div>
+        </form>
+    </div>
 </body>
 </html>

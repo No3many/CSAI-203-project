@@ -1,5 +1,3 @@
-"""Seed initial users and sample tasks for testing."""
-
 from werkzeug.security import generate_password_hash
 from database.db import get_connection, initialize_database
 
@@ -40,7 +38,7 @@ def seed_data():
                 [
                     (ahmed_id, "Finish CSAI 203 Backend", "Implement edit, delete, and status routes", "Pending", "2026-12-10", "High"),
                     (ahmed_id, "Task To Be Deleted", "Sample task to test delete route", "In Progress", "2026-12-12", "Low"),
-                    (other_id, "Other User Private Task", "Ahmed should get 403 when opening this", "Pending", "2026-12-15", "Medium"),
+                    (other_id, "Other User Private Task", "Private task for ownership check", "Pending", "2026-12-15", "Medium"),
                 ],
             )
 

@@ -1,15 +1,10 @@
-<<<<<<< HEAD
-"""Task data access (Member 2). All task SQL for create/view lives here."""
-=======
-"""Repository for Task database operations."""
->>>>>>> origin/feature/task-updates
-
 from database.db import get_connection
 from models.task import Task
 
 
-<<<<<<< HEAD
-def _row_to_task(row):
+def row_to_task(row):
+    if row is None:
+        return None
     return Task(
         id=row["id"],
         creator_id=row["creator_id"],
@@ -21,12 +16,11 @@ def _row_to_task(row):
         status=row["status"],
         due_date=row["due_date"],
         priority=row["priority"],
-        created_at=row["created_at"]
+        created_at=row["created_at"],
     )
 
 
-# Task + category name in one query
-_SELECT_TASK = """
+SELECT_TASK_QUERY = """
     SELECT tasks.*, categories.name AS category_name
     FROM tasks
     LEFT JOIN categories ON categories.id = tasks.category_id
@@ -35,134 +29,85 @@ _SELECT_TASK = """
 
 class TaskRepository:
 
-    # Create a new task and write the activity log in the same transaction
-    def create_task(self, creator_id, title, description=None,
-                    due_date=None, priority="Medium", category_id=None):
-
-        connection = get_connection()
-
+    def create_task(self, creator_id, title, description=None, due_date=None, priority="Medium", category_id=None):
+        conn = get_connection()
         try:
-            cursor = connection.execute(
+            cursor = conn.execute(
                 """
-                INSERT INTO tasks
-                    (creator_id, category_id, title, description,
-                     due_date, priority)
+                INSERT INTO tasks (creator_id, category_id, title, description, due_date, priority)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (creator_id, category_id, title, description,
-                 due_date, priority)
+                (creator_id, category_id, title, description, due_date, priority),
             )
-
             task_id = cursor.lastrowid
-
-            connection.execute(
+            conn.execute(
                 """
                 INSERT INTO activity_logs (user_id, action, details)
                 VALUES (?, ?, ?)
                 """,
-                (creator_id, "CREATE_TASK", f"task_id={task_id}")
+                (creator_id, "CREATE_TASK", f"task_id={task_id}"),
             )
-
-            connection.commit()
-
+            conn.commit()
             return task_id
-
-        finally:
-            connection.close()
-
-    # All tasks created by one user
-    def get_tasks_by_creator(self, user_id):
-
-        connection = get_connection()
-
-        try:
-            rows = connection.execute(
-                _SELECT_TASK + " WHERE tasks.creator_id = ? "
-                "ORDER BY tasks.due_date IS NULL, tasks.due_date, tasks.id",
-                (user_id,)
-            ).fetchall()
-
-            return [_row_to_task(row) for row in rows]
-
-        finally:
-            connection.close()
-
-    # One task by ID (ownership is checked in the controller)
-    def get_by_id(self, task_id):
-
-        connection = get_connection()
-
-        try:
-            row = connection.execute(
-                _SELECT_TASK + " WHERE tasks.id = ?",
-                (task_id,)
-            ).fetchone()
-
-            if row is None:
-                return None
-
-            return _row_to_task(row)
-
-        finally:
-            connection.close()
-
-    # Categories the user can choose from in the create form
-    def get_user_categories(self, user_id):
-
-        connection = get_connection()
-
-        try:
-            return connection.execute(
-                "SELECT id, name FROM categories WHERE user_id = ? ORDER BY name",
-                (user_id,)
-            ).fetchall()
-
-        finally:
-            connection.close()
-
-    # A user may only attach their own categories
-    def category_belongs_to_user(self, category_id, user_id):
-
-        connection = get_connection()
-
-        try:
-            row = connection.execute(
-                "SELECT 1 FROM categories WHERE id = ? AND user_id = ?",
-                (category_id, user_id)
-            ).fetchone()
-
-            return row is not None
-
-        finally:
-            connection.close()
-=======
-class TaskRepository:
-    VALID_STATUSES = ("Pending", "In Progress", "Completed")
-
-    def get_task_by_id(self, task_id):
-        conn = get_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM tasks WHERE id = ?",
-                (task_id,),
-            ).fetchone()
-            return Task.from_row(row)
         finally:
             conn.close()
 
-    def update_task(self, task_id, creator_id, title, description, status, due_date):
-        if status not in self.VALID_STATUSES:
-            raise ValueError("Invalid task status.")
+    def get_tasks_by_creator(self, user_id):
+        conn = get_connection()
+        try:
+            rows = conn.execute(
+                SELECT_TASK_QUERY + " WHERE tasks.creator_id = ? ORDER BY tasks.due_date IS NULL, tasks.due_date, tasks.id",
+                (user_id,),
+            ).fetchall()
+            return [row_to_task(row) for row in rows]
+        finally:
+            conn.close()
 
+    def get_by_id(self, task_id):
+        conn = get_connection()
+        try:
+            row = conn.execute(
+                SELECT_TASK_QUERY + " WHERE tasks.id = ?",
+                (task_id,),
+            ).fetchone()
+            return row_to_task(row)
+        finally:
+            conn.close()
+
+    def get_task_by_id(self, task_id):
+        return self.get_by_id(task_id)
+
+    def get_user_categories(self, user_id):
+        conn = get_connection()
+        try:
+            return conn.execute(
+                "SELECT id, name FROM categories WHERE user_id = ? ORDER BY name",
+                (user_id,),
+            ).fetchall()
+        finally:
+            conn.close()
+
+    def category_belongs_to_user(self, category_id, user_id):
+        conn = get_connection()
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM categories WHERE id = ? AND user_id = ?",
+                (category_id, user_id),
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+    def update_task(self, task_id, creator_id, title, description, status, due_date, priority="Medium", category_id=None):
         conn = get_connection()
         try:
             cursor = conn.execute(
                 """
                 UPDATE tasks
-                SET title = ?, description = ?, status = ?, due_date = ?
+                SET title = ?, description = ?, status = ?, due_date = ?, priority = ?, category_id = ?
                 WHERE id = ? AND creator_id = ?
                 """,
-                (title, description, status, due_date or None, task_id, creator_id),
+                (title, description, status, due_date or None, priority, category_id, task_id, creator_id),
             )
             conn.commit()
             return cursor.rowcount > 0
@@ -170,9 +115,6 @@ class TaskRepository:
             conn.close()
 
     def update_task_status(self, task_id, creator_id, status):
-        if status not in self.VALID_STATUSES:
-            raise ValueError("Invalid task status.")
-
         conn = get_connection()
         try:
             cursor = conn.execute(
@@ -215,4 +157,44 @@ class TaskRepository:
             return cursor.rowcount > 0
         finally:
             conn.close()
->>>>>>> origin/feature/task-updates
+
+    def search_and_filter(self, user_id, query=None, status=None, category_id=None, priority=None, sort_by="due_date"):
+        sql = SELECT_TASK_QUERY + " WHERE tasks.creator_id = ?"
+        params = [user_id]
+
+        if query and query.strip():
+            like_pattern = f"%{query.strip()}%"
+            sql += " AND (tasks.title LIKE ? OR tasks.description LIKE ?)"
+            params.extend([like_pattern, like_pattern])
+
+        if status and status != "All":
+            sql += " AND tasks.status = ?"
+            params.append(status)
+
+        if category_id and str(category_id) != "All":
+            if str(category_id).isdigit():
+                sql += " AND tasks.category_id = ?"
+                params.append(int(category_id))
+
+        if priority and priority != "All":
+            sql += " AND tasks.priority = ?"
+            params.append(priority)
+
+        sort_map = {
+            "due_date": "tasks.due_date IS NULL, tasks.due_date ASC, tasks.id ASC",
+            "created_at": "tasks.created_at DESC",
+            "priority": "CASE tasks.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END ASC",
+            "title": "tasks.title ASC",
+        }
+        order_clause = sort_map.get(sort_by, "tasks.due_date IS NULL, tasks.due_date ASC, tasks.id ASC")
+        sql += f" ORDER BY {order_clause}"
+
+        conn = get_connection()
+        try:
+            rows = conn.execute(sql, params).fetchall()
+            return [row_to_task(r) for r in rows]
+        finally:
+            conn.close()
+
+    def search_by_keyword(self, user_id, keyword):
+        return self.search_and_filter(user_id=user_id, query=keyword)

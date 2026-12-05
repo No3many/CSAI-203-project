@@ -4,39 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
     {% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for message in messages %}
-            <p style="color: red; font-weight: bold;">
-                {{ message }}
-            </p>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
+        {% if messages %}
+            <ul class="flash-list">
+                {% for message in messages %}
+                    <li class="flash-msg">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
 
     <h1>Task Management System</h1>
 
     {% if session.get("user_id") %}
-
         <h2>Welcome, {{ session.get("username") }}!</h2>
-
         <p>You are logged in successfully.</p>
 
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
-
+        <div class="nav-links">
+            <a href="{{ url_for('tasks.list_tasks') }}" class="primary">My Tasks</a>
+            <a href="{{ url_for('organization.manage_categories') }}">Manage Categories</a>
+            {% if session.get("role") == "Admin" %}
+                <a href="{{ url_for('admin.list_users') }}">Manage Users</a>
+            {% endif %}
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
     {% else %}
-
         <p>You are not logged in.</p>
-
-        <a href="{{ url_for('auth.login') }}">Login</a>
-
-        <br><br>
-
-        <a href="{{ url_for('auth.register') }}">Register</a>
-
+        <div class="nav-links">
+            <a href="{{ url_for('auth.login') }}" class="primary">Login</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
+        </div>
     {% endif %}
-
 </body>
 </html>

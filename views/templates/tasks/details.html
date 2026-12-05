@@ -4,24 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Task Details - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+    <div class="container">
+        <h1>Task Details</h1>
 
-    <h1>Task Details</h1>
+        <table>
+            <tr><th>Title</th><td>{{ task.title }}</td></tr>
+            <tr><th>Description</th><td>{{ task.description or "-" }}</td></tr>
+            <tr><th>Status</th><td>{{ task.status }}</td></tr>
+            <tr><th>Priority</th><td>{{ task.priority }}</td></tr>
+            <tr><th>Category</th><td>{{ task.category_name or "-" }}</td></tr>
+            <tr><th>Due Date</th><td>{{ task.due_date or "-" }}</td></tr>
+            <tr><th>Created</th><td>{{ task.created_at }}</td></tr>
+        </table>
 
-    <table border="1" cellpadding="10">
-        <tr><th>Title</th><td>{{ task.title }}</td></tr>
-        <tr><th>Description</th><td>{{ task.description or "-" }}</td></tr>
-        <tr><th>Status</th><td>{{ task.status }}</td></tr>
-        <tr><th>Priority</th><td>{{ task.priority }}</td></tr>
-        <tr><th>Category</th><td>{{ task.category_name or "-" }}</td></tr>
-        <tr><th>Due Date</th><td>{{ task.due_date or "-" }}</td></tr>
-        <tr><th>Created</th><td>{{ task.created_at }}</td></tr>
-    </table>
+        <br>
 
-    <p>
-        <a href="{{ url_for('tasks.list_tasks') }}">Back to My Tasks</a>
-    </p>
-
+        <div class="nav-links">
+            <a href="{{ url_for('task_write.edit_task', task_id=task.id) }}" class="primary">Edit Task</a>
+            <a href="{{ url_for('tasks.list_tasks') }}">Back to My Tasks</a>
+            <form action="{{ url_for('task_write.delete_task', task_id=task.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this task?');">
+                <button type="submit" class="btn-danger">Delete Task</button>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

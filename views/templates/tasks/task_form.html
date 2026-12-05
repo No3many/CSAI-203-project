@@ -2,72 +2,76 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ "Edit Task" if task else "Create Task" }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Task - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <h2>{{ "Edit Task" if task else "Create New Task" }}</h2>
+    <div class="container">
+        <h2>Edit Task</h2>
 
-    {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        <ul>
-          {% for message in messages %}
-            <li><strong>{{ message }}</strong></li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-list">
+                    {% for message in messages %}
+                        <li class="flash-msg">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
 
-    <form method="POST">
-        <div>
-            <label for="title">Title *</label><br>
-            <input type="text" id="title" name="title" value="{{ task.title if task else '' }}" required>
-        </div>
-        <br>
+        <form method="POST">
+            <div class="form-group">
+                <label for="title">Title *</label>
+                <input type="text" id="title" name="title" maxlength="150" value="{{ task.title }}" required>
+            </div>
 
-        <div>
-            <label for="description">Description</label><br>
-            <textarea id="description" name="description" rows="4">{{ task.description if task else '' }}</textarea>
-        </div>
-        <br>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4">{{ task.description or '' }}</textarea>
+            </div>
 
-        <div>
-            <label for="status">Status</label><br>
-            <select id="status" name="status">
-                {% set current_status = task.status if task else 'Pending' %}
-                <option value="Pending" {% if current_status == 'Pending' %}selected{% endif %}>Pending</option>
-                <option value="In Progress" {% if current_status == 'In Progress' %}selected{% endif %}>In Progress</option>
-                <option value="Completed" {% if current_status == 'Completed' %}selected{% endif %}>Completed</option>
-            </select>
-        </div>
-        <br>
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if task.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
+                </select>
+            </div>
 
-        <div>
-            <label for="due_date">Due Date</label><br>
-            <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task and task.due_date else '' }}">
-        </div>
-        <br>
+            <div class="form-group">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                    {% set current_priority = task.priority or 'Medium' %}
+                    <option value="Low" {% if current_priority == 'Low' %}selected{% endif %}>Low</option>
+                    <option value="Medium" {% if current_priority == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="High" {% if current_priority == 'High' %}selected{% endif %}>High</option>
+                </select>
+            </div>
 
-        <button type="submit">{{ "Save Changes" if task else "Create Task" }}</button>
-    </form>
+            <div class="form-group">
+                <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    <option value="">-- No Category --</option>
+                    {% for cat in categories or [] %}
+                        <option value="{{ cat['id'] }}" {% if task.category_id == cat['id'] %}selected{% endif %}>
+                            {{ cat['name'] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
 
-    {% if task %}
-    <hr>
-    <h3>Quick Actions</h3>
+            <div class="form-group">
+                <label for="due_date">Due Date</label>
+                <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task.due_date else '' }}">
+            </div>
 
-    <form action="{{ url_for('task_write.update_status', task_id=task.id) }}" method="POST" style="display:inline;">
-        <select name="status">
-            <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
-            <option value="In Progress" {% if task.status == 'In Progress' %}selected{% endif %}>In Progress</option>
-            <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
-        </select>
-        <button type="submit">Update Status Only</button>
-    </form>
-
-    <br><br>
-
-    <form action="{{ url_for('task_write.delete_task', task_id=task.id) }}" method="POST" onsubmit="return confirm('Delete this task?');">
-        <button type="submit">Delete Task</button>
-    </form>
-    {% endif %}
+            <div class="nav-links">
+                <button type="submit">Save Changes</button>
+                <a href="{{ url_for('tasks.list_tasks') }}">Cancel</a>
+            </div>
+        </form>
+    </div>
 </body>
 </html>

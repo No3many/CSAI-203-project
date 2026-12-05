@@ -4,56 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Tasks - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
 </head>
 <body>
+    <div class="container">
+        <h1>My Tasks</h1>
 
-    <h1>My Tasks</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-list">
+                    {% for message in messages %}
+                        <li class="flash-msg">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
 
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
+        <div class="nav-links">
+            <a href="{{ url_for('tasks.create_task') }}" class="primary">+ Create Task</a>
+            <a href="{{ url_for('organization.manage_categories') }}">Manage Categories</a>
+            <a href="{{ url_for('home') }}">Home</a>
+        </div>
+
+        <form method="GET" action="{{ url_for('tasks.list_tasks') }}" class="filter-bar">
+            <input type="text" name="q" placeholder="Search tasks..." value="{{ request.args.get('q', '') }}">
+
+            <select name="status">
+                <option value="All" {% if request.args.get('status', 'All') == 'All' %}selected{% endif %}>Status: All</option>
+                <option value="Pending" {% if request.args.get('status') == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="In Progress" {% if request.args.get('status') == 'In Progress' %}selected{% endif %}>In Progress</option>
+                <option value="Completed" {% if request.args.get('status') == 'Completed' %}selected{% endif %}>Completed</option>
+            </select>
+
+            <select name="category_id">
+                <option value="All" {% if request.args.get('category_id', 'All') == 'All' %}selected{% endif %}>Category: All</option>
+                {% for cat in categories or [] %}
+                    <option value="{{ cat.id }}" {% if request.args.get('category_id') == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="priority">
+                <option value="All" {% if request.args.get('priority', 'All') == 'All' %}selected{% endif %}>Priority: All</option>
+                <option value="High" {% if request.args.get('priority') == 'High' %}selected{% endif %}>High</option>
+                <option value="Medium" {% if request.args.get('priority') == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="Low" {% if request.args.get('priority') == 'Low' %}selected{% endif %}>Low</option>
+            </select>
+
+            <select name="sort_by">
+                <option value="due_date" {% if request.args.get('sort_by', 'due_date') == 'due_date' %}selected{% endif %}>Sort: Due Date</option>
+                <option value="priority" {% if request.args.get('sort_by') == 'priority' %}selected{% endif %}>Sort: Priority</option>
+                <option value="created_at" {% if request.args.get('sort_by') == 'created_at' %}selected{% endif %}>Sort: Newest</option>
+                <option value="title" {% if request.args.get('sort_by') == 'title' %}selected{% endif %}>Sort: Title</option>
+            </select>
+
+            <button type="submit">Apply</button>
+        </form>
+
+        {% if tasks %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Due Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr>
+                    <td>{{ task.title }}</td>
+                    <td>{{ task.category_name or "-" }}</td>
+                    <td>{{ task.priority }}</td>
+                    <td>
+                        <form action="{{ url_for('task_write.update_status', task_id=task.id) }}" method="POST" class="inline-form">
+                            <select name="status" onchange="this.form.submit()">
+                                <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="In Progress" {% if task.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>{{ task.due_date or "-" }}</td>
+                    <td class="actions-cell">
+                        <a href="{{ url_for('tasks.task_details', task_id=task.id) }}">View</a>
+                        <a href="{{ url_for('task_write.edit_task', task_id=task.id) }}">Edit</a>
+                        <form action="{{ url_for('task_write.delete_task', task_id=task.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this task?');">
+                            <button type="submit" class="btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p>You have no tasks yet.</p>
         {% endif %}
-    {% endwith %}
-
-    <p>
-        <a href="{{ url_for('tasks.create_task') }}">Create Task</a>
-        |
-        <a href="{{ url_for('home') }}">Home</a>
-    </p>
-
-    {% if tasks %}
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Due Date</th>
-                <th></th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for task in tasks %}
-            <tr>
-                <td>{{ task.title }}</td>
-                <td>{{ task.category_name or "-" }}</td>
-                <td>{{ task.priority }}</td>
-                <td>{{ task.status }}</td>
-                <td>{{ task.due_date or "-" }}</td>
-                <td>
-                    <a href="{{ url_for('tasks.task_details', task_id=task.id) }}">View</a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-        <p>You have no tasks yet.</p>
-    {% endif %}
-
+    </div>
 </body>
 </html>
