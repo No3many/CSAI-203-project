@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ "Edit Task" if task else "Create Task" }}</title>
+</head>
+<body>
+    <h2>{{ "Edit Task" if task else "Create New Task" }}</h2>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul>
+          {% for message in messages %}
+            <li><strong>{{ message }}</strong></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        <div>
+            <label for="title">Title *</label><br>
+            <input type="text" id="title" name="title" value="{{ task.title if task else '' }}" required>
+        </div>
+        <br>
+
+        <div>
+            <label for="description">Description</label><br>
+            <textarea id="description" name="description" rows="4">{{ task.description if task else '' }}</textarea>
+        </div>
+        <br>
+
+        <div>
+            <label for="status">Status</label><br>
+            <select id="status" name="status">
+                {% set current_status = task.status if task else 'Pending' %}
+                <option value="Pending" {% if current_status == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="In Progress" {% if current_status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                <option value="Completed" {% if current_status == 'Completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <br>
+
+        <div>
+            <label for="due_date">Due Date</label><br>
+            <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task and task.due_date else '' }}">
+        </div>
+        <br>
+
+        <button type="submit">{{ "Save Changes" if task else "Create Task" }}</button>
+    </form>
+
+    {% if task %}
+    <hr>
+    <h3>Quick Actions</h3>
+
+    <form action="{{ url_for('task_write.update_status', task_id=task.id) }}" method="POST" style="display:inline;">
+        <select name="status">
+            <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
+            <option value="In Progress" {% if task.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+            <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
+        </select>
+        <button type="submit">Update Status Only</button>
+    </form>
+
+    <br><br>
+
+    <form action="{{ url_for('task_write.delete_task', task_id=task.id) }}" method="POST" onsubmit="return confirm('Delete this task?');">
+        <button type="submit">Delete Task</button>
+    </form>
+    {% endif %}
+</body>
+</html>
