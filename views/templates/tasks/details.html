@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Details - Task Management System</title>
+</head>
+<body>
+
+    <h1>Task Details</h1>
+
+    <table border="1" cellpadding="10">
+        <tr><th>Title</th><td>{{ task.title }}</td></tr>
+        <tr><th>Description</th><td>{{ task.description or "-" }}</td></tr>
+        <tr><th>Status</th><td>{{ task.status }}</td></tr>
+        <tr><th>Priority</th><td>{{ task.priority }}</td></tr>
+        <tr><th>Category</th><td>{{ task.category_name or "-" }}</td></tr>
+        <tr><th>Due Date</th><td>{{ task.due_date or "-" }}</td></tr>
+        <tr><th>Created</th><td>{{ task.created_at }}</td></tr>
+    </table>
+
+    <p>
+        <a href="{{ url_for('tasks.list_tasks') }}">Back to My Tasks</a>
+    </p>
+
+</body>
+</html>

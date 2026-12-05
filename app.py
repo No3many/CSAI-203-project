@@ -3,6 +3,7 @@ from flask import Flask, render_template
 from config import SECRET_KEY
 from controllers.auth_controller import auth_bp
 from controllers.admin_controller import admin_bp
+from controllers.task_controller import task_bp  
 def create_app():
     app = Flask(
         __name__,
@@ -12,7 +13,7 @@ def create_app():
     app.config["SECRET_KEY"] = SECRET_KEY
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
-    
+    app.register_blueprint(task_bp)
 
     @app.route("/")
     def home():
