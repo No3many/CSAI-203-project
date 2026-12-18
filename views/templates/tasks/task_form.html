@@ -9,7 +9,6 @@
 <body>
     <div class="container">
         <h2>Edit Task</h2>
-
         {% with messages = get_flashed_messages() %}
             {% if messages %}
                 <ul class="flash-list">
@@ -19,18 +18,15 @@
                 </ul>
             {% endif %}
         {% endwith %}
-
         <form method="POST">
             <div class="form-group">
                 <label for="title">Title *</label>
                 <input type="text" id="title" name="title" maxlength="150" value="{{ task.title }}" required>
             </div>
-
             <div class="form-group">
                 <label for="description">Description</label>
                 <textarea id="description" name="description" rows="4">{{ task.description or '' }}</textarea>
             </div>
-
             <div class="form-group">
                 <label for="status">Status</label>
                 <select id="status" name="status">
@@ -39,7 +35,6 @@
                     <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
                 </select>
             </div>
-
             <div class="form-group">
                 <label for="priority">Priority</label>
                 <select id="priority" name="priority">
@@ -49,24 +44,19 @@
                     <option value="High" {% if current_priority == 'High' %}selected{% endif %}>High</option>
                 </select>
             </div>
-
             <div class="form-group">
                 <label for="category_id">Category</label>
                 <select id="category_id" name="category_id">
                     <option value="">-- No Category --</option>
                     {% for cat in categories or [] %}
-                        <option value="{{ cat['id'] }}" {% if task.category_id == cat['id'] %}selected{% endif %}>
-                            {{ cat['name'] }}
-                        </option>
+                        <option value="{{ cat['id'] }}" {% if task.category_id == cat['id'] %}selected{% endif %}>{{ cat['name'] }}</option>
                     {% endfor %}
                 </select>
             </div>
-
             <div class="form-group">
-                <label for="due_date">Due Date</label>
-                <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task.due_date else '' }}">
+                <label for="due_date">Due Date *</label>
+                <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task.due_date else '' }}" required>
             </div>
-
             <div class="nav-links">
                 <button type="submit">Save Changes</button>
                 <a href="{{ url_for('tasks.list_tasks') }}">Cancel</a>

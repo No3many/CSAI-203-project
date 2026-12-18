@@ -5,9 +5,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-
     <h1>Users Management</h1>
-
+    <p><a href="{{ url_for('admin.activity_logs') }}">View Activity Logs</a></p>
     <table border="1" cellpadding="10">
         <thead>
             <tr>
@@ -17,24 +16,16 @@
                 <th>Status</th>
             </tr>
         </thead>
-
         <tbody>
             {% for user in users %}
             <tr>
                 <td>{{ user.id }}</td>
                 <td>{{ user.username }}</td>
                 <td>{{ user.role }}</td>
-                <td>
-                    {% if user.is_active %}
-                        Active
-                    {% else %}
-                        Deactivated
-                    {% endif %}
-                </td>
+                <td>{{ "Active" if user.is_active else "Deactivated" }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-
 </body>
 </html>

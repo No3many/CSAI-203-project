@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin - System Activity Logs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <h1>System Activity Logs</h1>
+    <p><a href="{{ url_for('admin.users_list') }}">Back to Users Management</a></p>
+    <table border="1" cellpadding="10">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Details</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.username or log.user_id }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.details or '-' }}</td>
+                <td>{{ log.timestamp }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No activity logs yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
