@@ -72,6 +72,8 @@ class TaskController:
     def get_categories(self, user_id):
         return self.task_repository.get_user_categories(user_id)
 
+    def get_statistics(self, user_id):
+        return self.task_repository.get_task_statistics(user_id)
 
 task_controller = TaskController()
 
@@ -130,3 +132,9 @@ def task_details(task_id):
         return redirect(url_for("tasks.list_tasks"))
 
     return render_template("tasks/details.html", task=task)
+
+@task_bp.route("/dashboard")
+@login_required
+def dashboard():
+    stats = task_controller.get_statistics(session["user_id"])
+    return render_template("tasks/dashboard.html", stats=stats)

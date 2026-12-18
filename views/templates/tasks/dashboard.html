@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <h1>Dashboard</h1>
+
+    <p>Welcome, {{ session.get("username") }}! Here is a summary of your tasks.</p>
+
+    <table border="1" cellpadding="10">
+        <thead>
+            <tr>
+                <th>Total Tasks</th>
+                <th>Pending</th>
+                <th>In Progress</th>
+                <th>Completed</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ stats.total }}</td>
+                <td>{{ stats.pending }}</td>
+                <td>{{ stats.in_progress }}</td>
+                <td>{{ stats.completed }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {% if stats.total == 0 %}
+        <p>You have no tasks yet. Create your first task to see your statistics.</p>
+    {% endif %}
+
+    <div class="nav-links">
+        <a href="{{ url_for('tasks.list_tasks') }}" class="primary">My Tasks</a>
+        <a href="{{ url_for('tasks.create_task') }}">Create Task</a>
+        <a href="{{ url_for('home') }}">Home</a>
+    </div>
+
+</body>
+</html>
