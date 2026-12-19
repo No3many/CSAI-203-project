@@ -1,6 +1,6 @@
 from database.db import get_connection
 from models.task import Task
-
+from strategies import get_sort_strategy
 
 def row_to_task(row):
     if row is None:
@@ -179,13 +179,8 @@ class TaskRepository:
             sql += " AND tasks.priority = ?"
             params.append(priority)
 
-        sort_map = {
-            "due_date": "tasks.due_date IS NULL, tasks.due_date ASC, tasks.id ASC",
-            "created_at": "tasks.created_at DESC",
-            "priority": "CASE tasks.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END ASC",
-            "title": "tasks.title ASC",
-        }
-        sql += f" ORDER BY {sort_map.get(sort_by, sort_map['due_date'])}"
+        strategy = get_sort_strategy(sort_by)
+        sql += f" ORDER BY {strategy.get_order_clause()}"
 
         conn = get_connection()
         try:

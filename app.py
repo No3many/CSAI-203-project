@@ -1,6 +1,9 @@
+
 from flask import Flask, render_template
-from config import SECRET_KEY
+
+from config import configurations
 from database.db import initialize_database
+
 from controllers.auth_controller import auth_bp
 from controllers.admin_controller import admin_bp
 from controllers.task_controller import task_bp
@@ -9,14 +12,22 @@ from controllers.organization_controller import organization_bp
 from controllers.profile_controller import profile_bp
 
 
-def create_app():
-    initialize_database()
+def create_app(config_name="development"):
     app = Flask(
         __name__,
         template_folder="views/templates",
         static_folder="views/static",
     )
-    app.config["SECRET_KEY"] = SECRET_KEY
+
+    if config_name not in configurations:
+        raise ValueError(
+            f"Unknown configuration: {config_name}"
+        )
+
+    app.config.from_object(configurations[config_name])
+
+    initialize_database(app.config["DATABASE_PATH"])
+
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(task_bp)
@@ -32,5 +43,5 @@ def create_app():
 
 
 if __name__ == "__main__":
-    application = create_app()
+    application = create_app("development")
     application.run(debug=True)
