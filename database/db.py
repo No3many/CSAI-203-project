@@ -1,3 +1,4 @@
+
 import sqlite3
 import threading
 from pathlib import Path
@@ -18,8 +19,20 @@ class DatabaseConnection:
                     cls._instance = super().__new__(cls)
         return cls._instance
 
+    def __init__(self):
+        if not hasattr(self, "database_path"):
+            self.database_path = DATABASE_PATH
+
+    def configure(self, database_path=None):
+        if database_path is not None:
+            self.database_path = Path(database_path)
+
+        self.database_path.parent.mkdir(
+            parents=True, exist_ok=True
+        )
+
     def get_connection(self):
-        connection = sqlite3.connect(DATABASE_PATH)
+        connection = sqlite3.connect(self.database_path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
@@ -41,10 +54,12 @@ def get_connection():
     return db_manager.get_connection()
 
 
-def initialize_database():
+def initialize_database(database_path=None):
+    if database_path is None:
+        database_path = DATABASE_PATH
+
+    db_manager.configure(database_path)
     return db_manager.initialize_database()
-
-
 if __name__ == "__main__":
     initialize_database()
     print("Database initialized successfully!")
