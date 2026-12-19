@@ -1,5 +1,6 @@
 
 from flask import Flask, render_template
+import database.db as database_module
 
 from config import configurations
 from database.db import initialize_database
@@ -13,7 +14,6 @@ from controllers.profile_controller import profile_bp
 
 
 def create_app(config_name="development", test_config=None):
-
     app = Flask(
         __name__,
         template_folder="views/templates",
@@ -26,6 +26,9 @@ def create_app(config_name="development", test_config=None):
         )
 
     app.config.from_object(configurations[config_name])
+
+    if config_name == "development":
+        app.config["DATABASE_PATH"] = database_module.DATABASE_PATH
 
     # Allow custom configuration overrides
     if test_config is not None:
@@ -51,7 +54,6 @@ def create_app(config_name="development", test_config=None):
 
 if __name__ == "__main__":
     application = create_app("development")
-
     application.run(
         debug=application.config["DEBUG"]
     )

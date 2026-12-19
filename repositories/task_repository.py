@@ -1,7 +1,7 @@
 
 from database.db import get_connection
 from models.task import Task
-from repositories.strategies.sort_strategies import get_sort_strategy
+from strategies import get_sort_strategy
 
 
 def row_to_task(row):
@@ -304,7 +304,7 @@ class TaskRepository:
             params.append(priority)
 
         strategy = get_sort_strategy(sort_by)
-        sql += f" ORDER BY {strategy.get_order()}"
+        sql += f" ORDER BY {strategy.get_order_clause()}"
 
         conn = get_connection()
         try:
