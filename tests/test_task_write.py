@@ -19,7 +19,7 @@ class TaskWriteTests(unittest.TestCase):
         conn.execute("INSERT INTO categories (user_id, name) VALUES (1,'Work'),(2,'Home')")
         conn.commit()
         conn.close()
-        app = create_app()
+        app = create_app("testing", {"DATABASE_PATH": self.path})
         app.config["TESTING"] = True
         self.client = app.test_client()
 
