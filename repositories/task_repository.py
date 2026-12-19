@@ -1,10 +1,13 @@
+
 from database.db import get_connection
 from models.task import Task
 from strategies import get_sort_strategy
 
+
 def row_to_task(row):
     if row is None:
         return None
+
     return Task(
         id=row["id"],
         creator_id=row["creator_id"],
@@ -35,13 +38,21 @@ class TaskRepository:
             (user_id, action, details),
         )
 
-    def create_task(self, creator_id, title, description=None, due_date=None, priority="Medium", category_id=None):
+    def create_task(
+        self, creator_id, title, description=None,
+        due_date=None, priority="Medium", category_id=None
+    ):
         conn = get_connection()
         try:
             cursor = conn.execute(
-                "INSERT INTO tasks (creator_id, category_id, title, description, due_date, priority) VALUES (?, ?, ?, ?, ?, ?)",
+                """
+                INSERT INTO tasks
+                (creator_id, category_id, title, description, due_date, priority)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
                 (creator_id, category_id, title, description, due_date, priority),
             )
+
             task_id = cursor.lastrowid
             self._log(conn, creator_id, "CREATE_TASK", f"task_id={task_id}")
             conn.commit()
@@ -49,13 +60,63 @@ class TaskRepository:
         finally:
             conn.close()
 
+    # FR-25: Duplicate an existing task
+    def duplicate_task(self, task_id, creator_id):
+        conn = get_connection()
+        try:
+            original_task = conn.execute(
+                """
+                SELECT title, description, due_date, priority, category_id
+                FROM tasks
+                WHERE id = ? AND creator_id = ?
+                """,
+                (task_id, creator_id),
+            ).fetchone()
+
+            if original_task is None:
+                return None
+
+            cursor = conn.execute(
+                """
+                INSERT INTO tasks
+                (creator_id, category_id, title, description, due_date, priority)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    creator_id,
+                    original_task["category_id"],
+                    original_task["title"],
+                    original_task["description"],
+                    original_task["due_date"],
+                    original_task["priority"],
+                ),
+            )
+
+            new_task_id = cursor.lastrowid
+
+            self._log(
+                conn,
+                creator_id,
+                "DUPLICATE_TASK",
+                f"original_task_id={task_id}, new_task_id={new_task_id}",
+            )
+
+            conn.commit()
+            return new_task_id
+        finally:
+            conn.close()
+
     def get_tasks_by_creator(self, user_id):
         conn = get_connection()
         try:
             rows = conn.execute(
-                SELECT_TASK_QUERY + " WHERE tasks.creator_id = ? ORDER BY tasks.due_date IS NULL, tasks.due_date, tasks.id",
+                SELECT_TASK_QUERY + """
+                WHERE tasks.creator_id = ?
+                ORDER BY tasks.due_date IS NULL, tasks.due_date, tasks.id
+                """,
                 (user_id,),
             ).fetchall()
+
             return [row_to_task(row) for row in rows]
         finally:
             conn.close()
@@ -63,7 +124,11 @@ class TaskRepository:
     def get_by_id(self, task_id):
         conn = get_connection()
         try:
-            row = conn.execute(SELECT_TASK_QUERY + " WHERE tasks.id = ?", (task_id,)).fetchone()
+            row = conn.execute(
+                SELECT_TASK_QUERY + " WHERE tasks.id = ?",
+                (task_id,),
+            ).fetchone()
+
             return row_to_task(row)
         finally:
             conn.close()
@@ -75,7 +140,12 @@ class TaskRepository:
         conn = get_connection()
         try:
             return conn.execute(
-                "SELECT id, name FROM categories WHERE user_id = ? ORDER BY name",
+                """
+                SELECT id, name
+                FROM categories
+                WHERE user_id = ?
+                ORDER BY name
+                """,
                 (user_id,),
             ).fetchall()
         finally:
@@ -85,26 +155,45 @@ class TaskRepository:
         conn = get_connection()
         try:
             row = conn.execute(
-                "SELECT 1 FROM categories WHERE id = ? AND user_id = ?",
+                """
+                SELECT 1
+                FROM categories
+                WHERE id = ? AND user_id = ?
+                """,
                 (category_id, user_id),
             ).fetchone()
+
             return row is not None
         finally:
             conn.close()
 
-    def update_task(self, task_id, creator_id, title, description, status, due_date, priority="Medium", category_id=None):
+    def update_task(
+        self, task_id, creator_id, title, description,
+        status, due_date, priority="Medium", category_id=None
+    ):
         conn = get_connection()
         try:
             cursor = conn.execute(
                 """
                 UPDATE tasks
-                SET title = ?, description = ?, status = ?, due_date = ?, priority = ?, category_id = ?
+                SET title = ?, description = ?, status = ?,
+                    due_date = ?, priority = ?, category_id = ?
                 WHERE id = ? AND creator_id = ?
                 """,
-                (title, description, status, due_date or None, priority, category_id, task_id, creator_id),
+                (
+                    title, description, status, due_date or None,
+                    priority, category_id, task_id, creator_id,
+                ),
             )
+
             if cursor.rowcount > 0:
-                self._log(conn, creator_id, "UPDATE_TASK", f"task_id={task_id}, title={title}, status={status}, due_date={due_date}")
+                self._log(
+                    conn,
+                    creator_id,
+                    "UPDATE_TASK",
+                    f"task_id={task_id}, title={title}, status={status}, due_date={due_date}",
+                )
+
             conn.commit()
             return cursor.rowcount > 0
         finally:
@@ -114,11 +203,20 @@ class TaskRepository:
         conn = get_connection()
         try:
             cursor = conn.execute(
-                "UPDATE tasks SET status = ? WHERE id = ? AND creator_id = ?",
+                """
+                UPDATE tasks
+                SET status = ?
+                WHERE id = ? AND creator_id = ?
+                """,
                 (status, task_id, creator_id),
             )
+
             if cursor.rowcount > 0:
-                self._log(conn, creator_id, "UPDATE_STATUS", f"task_id={task_id}, status={status}")
+                self._log(
+                    conn, creator_id, "UPDATE_STATUS",
+                    f"task_id={task_id}, status={status}",
+                )
+
             conn.commit()
             return cursor.rowcount > 0
         finally:
@@ -128,11 +226,20 @@ class TaskRepository:
         conn = get_connection()
         try:
             cursor = conn.execute(
-                "UPDATE tasks SET due_date = ? WHERE id = ? AND creator_id = ?",
+                """
+                UPDATE tasks
+                SET due_date = ?
+                WHERE id = ? AND creator_id = ?
+                """,
                 (due_date or None, task_id, creator_id),
             )
+
             if cursor.rowcount > 0:
-                self._log(conn, creator_id, "UPDATE_DUE_DATE", f"task_id={task_id}, due_date={due_date}")
+                self._log(
+                    conn, creator_id, "UPDATE_DUE_DATE",
+                    f"task_id={task_id}, due_date={due_date}",
+                )
+
             conn.commit()
             return cursor.rowcount > 0
         finally:
@@ -142,23 +249,40 @@ class TaskRepository:
         conn = get_connection()
         try:
             row = conn.execute(
-                "SELECT title FROM tasks WHERE id = ? AND creator_id = ?",
+                """
+                SELECT title
+                FROM tasks
+                WHERE id = ? AND creator_id = ?
+                """,
                 (task_id, creator_id),
             ).fetchone()
+
             if row is None:
                 return False
+
             cursor = conn.execute(
-                "DELETE FROM tasks WHERE id = ? AND creator_id = ?",
+                """
+                DELETE FROM tasks
+                WHERE id = ? AND creator_id = ?
+                """,
                 (task_id, creator_id),
             )
+
             if cursor.rowcount > 0:
-                self._log(conn, creator_id, "DELETE_TASK", f"task_id={task_id}, title={row['title']}")
+                self._log(
+                    conn, creator_id, "DELETE_TASK",
+                    f"task_id={task_id}, title={row['title']}",
+                )
+
             conn.commit()
             return cursor.rowcount > 0
         finally:
             conn.close()
 
-    def search_and_filter(self, user_id, query=None, status=None, category_id=None, priority=None, sort_by="due_date"):
+    def search_and_filter(
+        self, user_id, query=None, status=None,
+        category_id=None, priority=None, sort_by="due_date"
+    ):
         sql = SELECT_TASK_QUERY + " WHERE tasks.creator_id = ?"
         params = [user_id]
 
@@ -185,12 +309,13 @@ class TaskRepository:
         conn = get_connection()
         try:
             rows = conn.execute(sql, params).fetchall()
-            return [row_to_task(r) for r in rows]
+            return [row_to_task(row) for row in rows]
         finally:
             conn.close()
 
     def search_by_keyword(self, user_id, keyword):
         return self.search_and_filter(user_id=user_id, query=keyword)
+
     def get_task_statistics(self, user_id):
         conn = get_connection()
         try:
@@ -205,6 +330,7 @@ class TaskRepository:
                 """,
                 (user_id,),
             ).fetchone()
+
             return {
                 "total": row["total"],
                 "pending": row["pending"],

@@ -36,7 +36,7 @@ class OrganizationAdminTests(unittest.TestCase):
         conn.commit()
         conn.close()
 
-        app = create_app()
+        app = create_app("testing", {"DATABASE_PATH": self.path})
         app.config["TESTING"] = True
         self.client = app.test_client()
 
@@ -98,7 +98,7 @@ class OrganizationAdminTests(unittest.TestCase):
     def test_deactivated_user_cannot_login(self):
         self.login_as(1)
         self.client.post("/admin/users/2/toggle-status")
-        other = create_app().test_client()
+        other = create_app("testing", {"DATABASE_PATH": self.path}).test_client()
         r = other.post("/login", data={"username": "alice", "password": "Password123"}, follow_redirects=True)
         self.assertIn(b"deactivated", r.data)
 

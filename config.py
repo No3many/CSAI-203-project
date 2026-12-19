@@ -1,18 +1,21 @@
 
 """Application configuration."""
+
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE_PATH = BASE_DIR / "database" / "task_management.db"
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY", "change-this-before-deployment"
-)
+DATABASE_DIR = BASE_DIR / "database"
 
 
 class Config:
-    SECRET_KEY = SECRET_KEY
-    DATABASE_PATH = DATABASE_PATH
+    SECRET_KEY = os.environ.get(
+        "SECRET_KEY",
+        "change-this-before-deployment"
+    )
+
+    DATABASE_PATH = DATABASE_DIR / "task_management.db"
+    DEBUG = False
     TESTING = False
 
 
@@ -22,7 +25,10 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
-    DATABASE_PATH = BASE_DIR / "database" / "test_task_management.db"
+    DEBUG = True
+
+    # Separate database for testing
+    DATABASE_PATH = DATABASE_DIR / "test_task_management.db"
 
 
 class ProductionConfig(Config):

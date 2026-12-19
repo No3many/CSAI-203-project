@@ -23,7 +23,7 @@ class TaskTests(unittest.TestCase):
         conn.commit()
         conn.close()
 
-        app = create_app()
+        app = create_app("testing", {"DATABASE_PATH": self.path})
         app.config["TESTING"] = True
         self.client = app.test_client()
 

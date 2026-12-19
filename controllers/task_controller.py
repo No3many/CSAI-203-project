@@ -1,4 +1,8 @@
+
 from datetime import datetime
+import csv
+import io
+
 from flask import (
     Blueprint,
     session,
@@ -7,10 +11,13 @@ from flask import (
     redirect,
     url_for,
     flash,
+    Response,
 )
+
 from controllers.auth_controller import login_required
 from controllers.organization_controller import organization_controller
 from repositories.task_repository import TaskRepository
+
 
 task_bp = Blueprint("tasks", __name__)
 
@@ -36,7 +43,6 @@ class TaskController:
             datetime.strptime(due_date, "%Y-%m-%d")
         except ValueError:
             return False, "Due date is not valid."
-
 
         if priority not in PRIORITIES:
             return False, "Please choose a valid priority."
@@ -66,8 +72,10 @@ class TaskController:
 
     def get_task_for_user(self, task_id, user_id):
         task = self.task_repository.get_by_id(task_id)
+
         if task is None or not task.belongs_to(user_id):
             return None
+
         return task
 
     def get_categories(self, user_id):
@@ -76,6 +84,7 @@ class TaskController:
     def get_statistics(self, user_id):
         return self.task_repository.get_task_statistics(user_id)
 
+
 task_controller = TaskController()
 
 
@@ -83,6 +92,7 @@ task_controller = TaskController()
 @login_required
 def list_tasks():
     user_id = session["user_id"]
+
     tasks = organization_controller.filter_tasks(
         user_id=user_id,
         query=request.args.get("q", ""),
@@ -91,8 +101,14 @@ def list_tasks():
         priority=request.args.get("priority", "All"),
         sort_by=request.args.get("sort_by", "due_date"),
     )
+
     categories = organization_controller.get_categories(user_id)
-    return render_template("tasks/list.html", tasks=tasks, categories=categories)
+
+    return render_template(
+        "tasks/list.html",
+        tasks=tasks,
+        categories=categories
+    )
 
 
 @task_bp.route("/tasks/new", methods=["GET", "POST"])
@@ -126,7 +142,10 @@ def create_task():
 @task_bp.route("/tasks/<int:task_id>")
 @login_required
 def task_details(task_id):
-    task = task_controller.get_task_for_user(task_id, session["user_id"])
+    task = task_controller.get_task_for_user(
+        task_id,
+        session["user_id"]
+    )
 
     if task is None:
         flash("Task not found.")
@@ -134,8 +153,44 @@ def task_details(task_id):
 
     return render_template("tasks/details.html", task=task)
 
+
+# Dashboard route from the remote branch
 @task_bp.route("/dashboard")
 @login_required
 def dashboard():
     stats = task_controller.get_statistics(session["user_id"])
     return render_template("tasks/dashboard.html", stats=stats)
+
+
+# FR-24: Export user's tasks to CSV
+@task_bp.route("/tasks/export")
+@login_required
+def export_tasks():
+    user_id = session["user_id"]
+    tasks = task_controller.get_user_tasks(user_id)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "ID", "Title", "Description", "Status",
+        "Priority", "Due Date", "Category"
+    ])
+
+    for task in tasks:
+        writer.writerow([
+            task.id,
+            task.title,
+            task.description,
+            task.status,
+            task.priority,
+            task.due_date,
+            task.category_name
+        ])
+
+    response = Response(output.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = (
+        "attachment; filename=tasks.csv"
+    )
+
+    return response
