@@ -26,8 +26,9 @@
         <div class="nav-links">
             <a href="{{ url_for('tasks.list_tasks') }}" class="primary">My Tasks</a>
             <a href="{{ url_for('organization.manage_categories') }}">Manage Categories</a>
-            {% if session.get("role") == "Admin" %}
-                <a href="{{ url_for('admin.list_users') }}">Manage Users</a>
+            <a href="{{ url_for('profile.manage_profile') }}">My Profile</a>
+            {% if session.get("role") == "Administrator" %}
+                <a href="{{ url_for('admin.users_list') }}">Manage Users</a>
             {% endif %}
             <a href="{{ url_for('auth.logout') }}">Logout</a>
         </div>

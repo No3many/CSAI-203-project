@@ -6,6 +6,7 @@ from controllers.task_controller import task_bp
 from controllers.task_write_controller import task_write_bp
 from controllers.organization_controller import organization_bp
 
+from controllers.profile_controller import profile_bp
 
 def create_app():
     app = Flask(
@@ -20,6 +21,7 @@ def create_app():
     app.register_blueprint(task_write_bp)
     app.register_blueprint(organization_bp)
 
+    app.register_blueprint(profile_bp)
     @app.route("/")
     def home():
         return render_template("home.html")

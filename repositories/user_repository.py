@@ -94,6 +94,38 @@ class UserRepository:
 
         finally:
             connection.close()
+
+        ### Update user profile
+    def update_profile(self, user_id, username, password_hash=None):
+
+        connection = get_connection()
+
+        try:
+            if password_hash:
+                connection.execute(
+                    """
+                    UPDATE users
+                    SET username = ?, password_hash = ?
+                    WHERE id = ?
+                    """,
+                    (username, password_hash, user_id)
+                )
+
+            else:
+                connection.execute(
+                    """
+                    UPDATE users
+                    SET username = ?
+                    WHERE id = ?
+                    """,
+                    (username, user_id)
+                )
+
+            connection.commit()
+
+        finally:
+            connection.close()
+
             
         # Get all registered users
     def get_all_users(self):
