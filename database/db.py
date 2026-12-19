@@ -55,10 +55,11 @@ def get_connection():
 
 
 def initialize_database(database_path=None):
+    if database_path is None:
+        database_path = DATABASE_PATH
+
     db_manager.configure(database_path)
     return db_manager.initialize_database()
-
-
 if __name__ == "__main__":
     initialize_database()
     print("Database initialized successfully!")

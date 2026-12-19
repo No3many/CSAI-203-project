@@ -1,6 +1,6 @@
 
 from flask import Flask, render_template
-
+import database.db as database_module
 from config import configurations
 from database.db import initialize_database
 
@@ -25,6 +25,8 @@ def create_app(config_name="development"):
         )
 
     app.config.from_object(configurations[config_name])
+    if config_name == "development":
+     app.config["DATABASE_PATH"] = database_module.DATABASE_PATH
 
     initialize_database(app.config["DATABASE_PATH"])
 
