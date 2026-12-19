@@ -1,54 +1,61 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Admin - Users Management</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <h1>Users Management</h1>
-    <p><a href="{{ url_for('admin.activity_logs') }}">View Activity Logs</a></p>
+{% extends "base.html" %}
+{% block title %}Users Management - TaskFlow{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Users Management</h1>
+        <p class="page-subtitle">Review registered accounts and control account access.</p>
+    </div>
+    <div class="btn-row">
+        <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-primary">View Activity Logs</a>
+        <a href="{{ url_for('home') }}" class="btn">Home</a>
+    </div>
+</div>
 
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            <ul>
-                {% for message in messages %}
-                    <li>{{ message }}</li>
+<div class="card card-flush">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td class="mono">#{{ user.id }}</td>
+                    <td class="task-title">{{ user.username }}</td>
+                    <td>
+                        <span class="badge {{ 'badge-admin' if user.is_administrator() else 'badge-neutral' }}">{{ user.role }}</span>
+                    </td>
+                    <td>
+                        {% if user.is_active_user() %}
+                            <span class="badge badge-active">Active</span>
+                        {% else %}
+                            <span class="badge badge-inactive">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td class="actions-cell">
+                        {% if user.is_administrator() or user.id == session.get("user_id") %}
+                            <span class="badge badge-neutral">Protected</span>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}" class="inline-form">
+                                {% if user.is_active_user() %}
+                                    <button type="submit" class="btn-danger btn-sm">Deactivate</button>
+                                {% else %}
+                                    <button type="submit" class="btn-success btn-sm">Activate</button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
                 {% endfor %}
-            </ul>
-        {% endif %}
-    {% endwith %}
-
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for user in users %}
-            <tr>
-                <td>{{ user.id }}</td>
-                <td>{{ user.username }}</td>
-                <td>{{ user.role }}</td>
-                <td>{{ "Active" if user.is_active_user() else "Deactivated" }}</td>
-                <td>
-                    {% if user.is_administrator() or user.id == session.get("user_id") %}
-                        Protected
-                    {% else %}
-                        <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}" style="display:inline;">
-                            <button type="submit">
-                                {{ "Deactivate" if user.is_active_user() else "Activate" }}
-                            </button>
-                        </form>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</body>
-</html>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

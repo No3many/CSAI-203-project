@@ -49,6 +49,8 @@ def edit_task(task_id):
         category_id = None
         if not title:
             error = "Task title is required."
+        elif len(title) > 150:
+            error = "Title must be at most 150 characters."
         elif date_error:
             error = date_error
         elif status not in VALID_STATUSES:

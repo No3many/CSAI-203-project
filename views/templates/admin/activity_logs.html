@@ -1,37 +1,45 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Admin - System Activity Logs</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <h1>System Activity Logs</h1>
-    <p><a href="{{ url_for('admin.users_list') }}">Back to Users Management</a></p>
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>User</th>
-                <th>Action</th>
-                <th>Details</th>
-                <th>Time</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for log in logs %}
-            <tr>
-                <td>{{ log.id }}</td>
-                <td>{{ log.username or log.user_id }}</td>
-                <td>{{ log.action }}</td>
-                <td>{{ log.details or '-' }}</td>
-                <td>{{ log.timestamp }}</td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="5">No activity logs yet.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Admin - System Activity Logs{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>System Activity Logs</h1>
+        <p class="page-subtitle">Recent task updates and account status changes, newest first.</p>
+    </div>
+    <div class="btn-row">
+        <a href="{{ url_for('admin.users_list') }}" class="btn">Back to Users Management</a>
+        <a href="{{ url_for('home') }}" class="btn">Home</a>
+    </div>
+</div>
+
+<div class="card card-flush">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="mono">#{{ log.id }}</td>
+                    <td class="task-title">{{ log.username or log.user_id }}</td>
+                    <td><span class="badge-mono">{{ log.action }}</span></td>
+                    <td>{{ log.details or '-' }}</td>
+                    <td class="mono">{{ log.timestamp }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--muted); padding: 28px;">No activity logs yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

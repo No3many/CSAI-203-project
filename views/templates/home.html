@@ -1,44 +1,79 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home - Task Management System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            <ul class="flash-list">
-                {% for message in messages %}
-                    <li class="flash-msg">{{ message }}</li>
-                {% endfor %}
-            </ul>
+{% extends "base.html" %}
+{% block title %}Home - TaskFlow{% endblock %}
+{% block content %}
+{% if session.get("user_id") %}
+    <section class="hero">
+        <span class="hero-badge">{{ session.get("role") or "Member" }} Workspace</span>
+        <h1>Welcome, {{ session.get("username") }}!</h1>
+        <p>Plan your deadlines, group tasks by category, and track what is done from one clean workspace.</p>
+        <div class="btn-row">
+            <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-primary">Open My Tasks</a>
+            <a href="{{ url_for('tasks.create_task') }}" class="btn">+ New Task</a>
+            <a href="{{ url_for('tasks.dashboard') }}" class="btn">View Dashboard</a>
+        </div>
+    </section>
+
+    <section class="grid-3">
+        <a href="{{ url_for('tasks.list_tasks') }}" class="feature-card">
+            <div class="feature-icon">T</div>
+            <h3>My Tasks</h3>
+            <p>Search, filter by priority or category, update status, and stay ahead of due dates.</p>
+        </a>
+        <a href="{{ url_for('tasks.dashboard') }}" class="feature-card">
+            <div class="feature-icon">D</div>
+            <h3>Dashboard</h3>
+            <p>Instant overview of total, pending, in-progress, and completed work.</p>
+        </a>
+        <a href="{{ url_for('organization.manage_categories') }}" class="feature-card">
+            <div class="feature-icon">C</div>
+            <h3>Categories</h3>
+            <p>Keep projects, courses, and personal checklists neatly separated.</p>
+        </a>
+        <a href="{{ url_for('profile.manage_profile') }}" class="feature-card">
+            <div class="feature-icon">P</div>
+            <h3>My Profile</h3>
+            <p>Update your username or rotate your password anytime.</p>
+        </a>
+        {% if session.get("role") == "Administrator" %}
+        <a href="{{ url_for('admin.users_list') }}" class="feature-card">
+            <div class="feature-icon">U</div>
+            <h3>Manage Users</h3>
+            <p>Inspect registered accounts and activate or deactivate regular users.</p>
+        </a>
+        <a href="{{ url_for('admin.activity_logs') }}" class="feature-card">
+            <div class="feature-icon">L</div>
+            <h3>Activity Logs</h3>
+            <p>Audit task updates and administrative status changes across the system.</p>
+        </a>
         {% endif %}
-    {% endwith %}
-
-    <h1>Task Management System</h1>
-
-    {% if session.get("user_id") %}
-        <h2>Welcome, {{ session.get("username") }}!</h2>
-        <p>You are logged in successfully.</p>
-
-        <div class="nav-links">
-            <a href="{{ url_for('tasks.list_tasks') }}" class="primary">My Tasks</a>
-            <a href="{{ url_for('tasks.dashboard') }}">Dashboard</a>
-            <a href="{{ url_for('organization.manage_categories') }}">Manage Categories</a>
-            <a href="{{ url_for('profile.manage_profile') }}">My Profile</a>
-            {% if session.get("role") == "Administrator" %}
-                <a href="{{ url_for('admin.users_list') }}">Manage Users</a>
-            {% endif %}
-            <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </section>
+{% else %}
+    <section class="hero">
+        <span class="hero-badge">Task Management System</span>
+        <h1>Stay organized and ship your tasks on time.</h1>
+        <p>A focused web workspace to create, prioritize, categorize, and track personal tasks with role-based admin oversight.</p>
+        <div class="btn-row">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Account</a>
+            <a href="{{ url_for('auth.login') }}" class="btn">Login</a>
         </div>
-    {% else %}
-        <p>You are not logged in.</p>
-        <div class="nav-links">
-            <a href="{{ url_for('auth.login') }}" class="primary">Login</a>
-            <a href="{{ url_for('auth.register') }}">Register</a>
+    </section>
+
+    <section class="grid-3">
+        <div class="feature-card">
+            <div class="feature-icon">1</div>
+            <h3>Prioritize Clearly</h3>
+            <p>Assign Low, Medium, or High priority with required due dates so nothing slips.</p>
         </div>
-    {% endif %}
-</body>
-</html>
+        <div class="feature-card">
+            <div class="feature-icon">2</div>
+            <h3>Track Progress</h3>
+            <p>Move tasks from Pending to In Progress and Completed with real-time dashboard stats.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">3</div>
+            <h3>Built Securely</h3>
+            <p>Hashed passwords, strict task ownership checks, and full admin activity auditing.</p>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

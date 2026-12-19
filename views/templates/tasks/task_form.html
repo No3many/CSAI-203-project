@@ -1,32 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Task - Task Management System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <h2>Edit Task</h2>
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <ul class="flash-list">
-                    {% for message in messages %}
-                        <li class="flash-msg">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
-        <form method="POST">
-            <div class="form-group">
-                <label for="title">Title *</label>
-                <input type="text" id="title" name="title" maxlength="150" value="{{ task.title }}" required>
-            </div>
-            <div class="form-group">
-                <label for="description">Description</label>
-                <textarea id="description" name="description" rows="4">{{ task.description or '' }}</textarea>
-            </div>
+{% extends "base.html" %}
+{% block title %}Edit Task - TaskFlow{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+    <div style="margin-bottom: 20px;">
+        <h1>Edit Task</h1>
+        <p class="page-subtitle">Update details, status, or schedule for this task.</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" maxlength="150" value="{{ task.title }}" required>
+        </div>
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="4">{{ task.description or '' }}</textarea>
+        </div>
+        <div class="form-grid">
             <div class="form-group">
                 <label for="status">Status</label>
                 <select id="status" name="status">
@@ -44,10 +34,12 @@
                     <option value="High" {% if current_priority == 'High' %}selected{% endif %}>High</option>
                 </select>
             </div>
+        </div>
+        <div class="form-grid">
             <div class="form-group">
                 <label for="category_id">Category</label>
                 <select id="category_id" name="category_id">
-                    <option value="">-- No Category --</option>
+                    <option value="">No category</option>
                     {% for cat in categories or [] %}
                         <option value="{{ cat['id'] }}" {% if task.category_id == cat['id'] %}selected{% endif %}>{{ cat['name'] }}</option>
                     {% endfor %}
@@ -57,11 +49,12 @@
                 <label for="due_date">Due Date *</label>
                 <input type="date" id="due_date" name="due_date" value="{{ task.due_date[:10] if task.due_date else '' }}" required>
             </div>
-            <div class="nav-links">
-                <button type="submit">Save Changes</button>
-                <a href="{{ url_for('tasks.list_tasks') }}">Cancel</a>
-            </div>
-        </form>
-    </div>
-</body>
-</html>
+        </div>
+
+        <div class="btn-row" style="margin-top: 22px;">
+            <button type="submit" class="btn-primary">Save Changes</button>
+            <a href="{{ url_for('tasks.list_tasks') }}" class="btn">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

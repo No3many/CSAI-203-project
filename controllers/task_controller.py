@@ -29,13 +29,14 @@ class TaskController:
         if len(title) > 150:
             return False, "Title must be at most 150 characters."
 
-        if due_date:
-            try:
-                datetime.strptime(due_date, "%Y-%m-%d")
-            except ValueError:
-                return False, "Due date is not valid."
-        else:
-            due_date = None
+        if not due_date:
+            return False, "Due date is required."
+
+        try:
+            datetime.strptime(due_date, "%Y-%m-%d")
+        except ValueError:
+            return False, "Due date is not valid."
+
 
         if priority not in PRIORITIES:
             return False, "Please choose a valid priority."

@@ -7,17 +7,15 @@ def seed_data():
     conn = get_connection()
     try:
         conn.execute(
-            """
-            INSERT OR IGNORE INTO users (username, password_hash, role)
-            VALUES (?, ?, ?)
-            """,
+            "INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+            ("admin", generate_password_hash("AdminPassword123"), "Administrator"),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
             ("ahmed_test", generate_password_hash("Password123"), "Regular User"),
         )
         conn.execute(
-            """
-            INSERT OR IGNORE INTO users (username, password_hash, role)
-            VALUES (?, ?, ?)
-            """,
+            "INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
             ("other_user", generate_password_hash("Password123"), "Regular User"),
         )
 
@@ -28,13 +26,9 @@ def seed_data():
             "SELECT id FROM users WHERE username = ?", ("other_user",)
         ).fetchone()["id"]
 
-        existing_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
-        if existing_count == 0:
+        if conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0:
             conn.executemany(
-                """
-                INSERT INTO tasks (creator_id, title, description, status, due_date, priority)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                "INSERT INTO tasks (creator_id, title, description, status, due_date, priority) VALUES (?, ?, ?, ?, ?, ?)",
                 [
                     (ahmed_id, "Finish CSAI 203 Backend", "Implement edit, delete, and status routes", "Pending", "2026-12-10", "High"),
                     (ahmed_id, "Task To Be Deleted", "Sample task to test delete route", "In Progress", "2026-12-12", "Low"),

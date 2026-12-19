@@ -1,6 +1,6 @@
 # Technical Documentation — Task Management System (CSAI 203)
 
-This document is for developers. It explains how the project is organized, how the database is designed, how the main parts talk to each other, and how to run, test, and extend the system.
+This document is for developers. It explains how the project is organized, how the database is designed, how the main parts interact, and how to run, test, and extend the system.
 
 ## 1. Technology Stack
 
@@ -8,7 +8,7 @@ This document is for developers. It explains how the project is organized, how t
 |---|---|
 | Language | Python 3.11 |
 | Web framework | Flask 3 (Blueprints + Jinja2 templates) |
-| Database | SQLite (file: `database/task_management.db`) |
+| Database | SQLite (`database/task_management.db`) |
 | Password security | Werkzeug (`generate_password_hash` / `check_password_hash`) |
 | Tests | `unittest` + Flask `test_client()` |
 | Container | Docker (`python:3.11-slim`) |
@@ -18,32 +18,34 @@ This document is for developers. It explains how the project is organized, how t
 
 The project follows **MVC** with a **Repository** layer:
 
-```
+```text
 Browser  →  Controller (Flask route)  →  Repository (SQL)  →  SQLite
                  ↓
               View (Jinja2 template)
 ```
 
-- **Models** (`models/`): plain Python classes that represent data (`User`, `Task`, `ActivityLog`).
-- **Views** (`views/templates/`, `views/static/`): HTML pages and CSS.
-- **Controllers** (`controllers/`): receive requests, validate input, check login/role/ownership, and choose the page to return.
-- **Repositories** (`repositories/`): the only place where SQL is written. One repository per entity.
+- **Models** (`models/`): plain Python classes representing entities (`User`, `Task`, `ActivityLog`).
+- **Views** (`views/templates/`, `views/static/`): HTML templates and CSS.
+- **Controllers** (`controllers/`): handle requests, validate inputs, enforce authentication/role/ownership checks, and return responses.
+- **Repositories** (`repositories/`): contain all SQL queries, organized one repository per entity.
 - **Database** (`database/`): connection helper, schema, and seed data.
 
-Rule: controllers and templates never contain SQL. All database access goes through a repository.
+Controllers and templates never contain SQL; all database access goes through repositories.
 
 ## 3. Project Structure
 
-```
-CSAI-203-Project/
-├── app.py                      Application factory: create_app()
+```text
+CSAI-203-project/
+├── app.py                      Application factory: create_app() (auto-initializes DB)
 ├── config.py                   SECRET_KEY and database path
 ├── requirements.txt
 ├── Dockerfile
+├── README.md
 ├── .github/workflows/ci.yml    GitHub Actions workflow
 ├── controllers/
 │   ├── auth_controller.py          register, login, logout, login_required, admin_required
-│   ├── task_controller.py          task list (search/filter/sort), create, details
+│   ├── profile_controller.py       view/update username and password (blocks role change)
+│   ├── task_controller.py          task list (search/filter/sort), create, details, dashboard
 │   ├── task_write_controller.py    edit, change status, change due date, delete
 │   ├── organization_controller.py  categories and task filtering
 │   └── admin_controller.py         users list, activate/deactivate users, activity logs
@@ -56,41 +58,55 @@ CSAI-203-Project/
 │   └── activity_log_repository.py
 ├── database/                   db.py, schema.sql, seed.py
 ├── views/
-│   ├── templates/              home.html, auth/, tasks/, categories/, admin/
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── home.html
+│   │   ├── profile.html
+│   │   ├── auth/               login.html, register.html
+│   │   ├── tasks/              list.html, create.html, details.html, task_form.html, dashboard.html
+│   │   ├── categories/         list.html
+│   │   └── admin/              users.html, activity_logs.html
 │   └── static/css/style.css
-├── tests/                      test_tasks.py, test_task_write.py, test_organization_admin.py
-└── docs/                       documentation
+├── tests/
+│   ├── test_tasks.py
+│   ├── test_task_write.py
+│   ├── test_dashboard.py
+│   ├── test_organization_admin.py
+│   └── test_auth_profile.py
+└── docs/
+    └── technical_documentation.md
 ```
 
 ## 4. Database Design
 
-SQLite with `PRAGMA foreign_keys = ON` (set in `database/db.py` for every connection). The schema is in `database/schema.sql`.
+SQLite runs with `PRAGMA foreign_keys = ON` (enabled on every connection in `database/db.py`). The schema is defined in `database/schema.sql`, and tables are created automatically on app startup by calling `initialize_database()` inside `create_app()`.
 
 ### `users`
 | Column | Type | Notes |
 |---|---|---|
 | id | INTEGER PK | auto increment |
 | username | TEXT | unique, 3–30 characters, letters/digits/underscore only |
-| password_hash | TEXT | never the plain password |
+| password_hash | TEXT | hashed password via Werkzeug |
 | role | TEXT | `'Regular User'` (default) or `'Administrator'` |
-| is_active | INTEGER | 1 = active, 0 = deactivated |
-| created_at | DATETIME | default current time |
+| is_active | INTEGER | `1` = active, `0` = deactivated |
+| created_at | DATETIME | default current timestamp |
 
 ### `categories`
-`id`, `user_id` (FK → users, `ON DELETE CASCADE`), `name`, `description`. Categories belong to one user.
+`id`, `user_id` (FK → `users`, `ON DELETE CASCADE`), `name`, `description`. Categories belong to one user.
 
 ### `tasks`
-`id`, `creator_id` (FK → users, CASCADE), `assignee_id` (FK → users, SET NULL), `category_id` (FK → categories, **SET NULL**), `title`, `description`, `status` (`Pending` / `In Progress` / `Completed`), `due_date`, `priority` (`Low` / `Medium` / `High`), `created_at`.
+`id`, `creator_id` (FK → `users`, CASCADE), `assignee_id` (FK → `users`, SET NULL), `category_id` (FK → `categories`, SET NULL), `title`, `description`, `status` (`Pending` / `In Progress` / `Completed`), `due_date`, `priority` (`Low` / `Medium` / `High`), `created_at`.
 
 ### `activity_logs`
-`id`, `user_id` (FK → users, CASCADE), `action`, `details`, `timestamp`.
+`id`, `user_id` (FK → `users`, CASCADE), `action`, `details`, `timestamp`.
 
-### Relationships
-- One user has many tasks, categories, and activity logs.
-- One category groups many tasks. Deleting a category keeps its tasks (their `category_id` becomes NULL).
-- Deleting a user deletes their tasks, categories, and logs.
-
-> **Known difference from the Design Document:** the Design Document describes a separate `priorities` table with `tasks.priority_id`. The implemented code stores the priority directly in `tasks.priority` (restricted by a `CHECK` constraint), and the allowed levels (Low, Medium, High) are defined in `repositories/priority_repository.py`. The team should decide whether to update the code or the document so they match.
+### Relationships & Design Notes
+- One user owns many tasks, categories, and activity logs.
+- Deleting a category keeps its tasks (their `category_id` becomes `NULL`).
+- Deleting a user cascades to their tasks, categories, and activity logs.
+- **Due dates:** `tasks.due_date` is nullable at the schema level, while both the UI forms and server-side controllers (`task_controller.py` and `task_write_controller.py`) require a valid `YYYY-MM-DD` due date.
+- **Priorities:** instead of a separate `priorities` table, priority is stored directly in `tasks.priority` with a `CHECK` constraint, and allowed levels (`Low`, `Medium`, `High`) are defined in `repositories/priority_repository.py`.
+- **Account deactivation (`FR-19`):** administrators activate/deactivate accounts rather than permanently deleting them, preserving task history and activity log integrity.
 
 ## 5. Routes
 
@@ -99,86 +115,101 @@ SQLite with `PRAGMA foreign_keys = ON` (set in `database/db.py` for every connec
 | `/` | GET | public | home page |
 | `/register` | GET, POST | public | create a Regular User account |
 | `/login` | GET, POST | public | log in (deactivated accounts are rejected) |
-| `/logout` | GET | logged in | end the session |
+| `/logout` | GET | logged in / public | clear the current session |
+| `/profile` | GET, POST | logged in | view/update username and password (role changes blocked) |
+| `/dashboard` | GET | logged in | personal task summary statistics |
 | `/tasks` | GET | logged in | list own tasks; query params `q`, `status`, `category_id`, `priority`, `sort_by` |
-| `/tasks/new` | GET, POST | logged in | create a task |
+| `/tasks/new` | GET, POST | logged in | create a task (requires valid due date) |
 | `/tasks/<id>` | GET | owner | task details |
-| `/tasks/<id>/edit` | GET, POST | owner | edit a task |
-| `/tasks/<id>/status` | POST | owner | update status |
-| `/tasks/<id>/due-date` | POST | owner | update due date |
+| `/tasks/<id>/edit` | GET, POST | owner | edit a task (requires valid due date) |
+| `/tasks/<id>/status` | POST | owner | update task status |
+| `/tasks/<id>/due-date` | POST | owner | update task due date (requires valid due date) |
 | `/tasks/<id>/delete` | POST | owner | delete a task |
 | `/categories` | GET, POST | logged in | list / create own categories |
 | `/categories/<id>/delete` | POST | owner | delete own category |
 | `/admin/users` | GET | Administrator | list all users |
-| `/admin/users/<id>/toggle-status` | POST | Administrator | activate / deactivate a user |
-| `/admin/logs` | GET | Administrator | view recent activity logs |
+| `/admin/users/<id>/toggle-status` | POST | Administrator | activate / deactivate a regular user account |
+| `/admin/logs` | GET | Administrator | view recent system activity logs |
 
 ## 6. Security and Access Control
 
-- **Passwords** are hashed with Werkzeug and never stored in plain text.
-- **Registration** always creates a `Regular User`. Users cannot choose or change their own role.
-- **`@login_required`** checks the session on every request and rejects missing or deactivated users.
-- **`@admin_required`** does the same and also requires the `Administrator` role.
-- **Task ownership**: the task owner comes from the session (never from a form field), and task repositories filter by `creator_id`, so one user cannot open or change another user's tasks.
-- **SQL injection**: all queries use `?` placeholders. The search/filter query adds conditions dynamically but always passes the values as parameters. The sort column is chosen from a fixed dictionary, not from raw user input.
-- **User management rules** (`admin_controller.py`): an administrator cannot deactivate their own account or any other Administrator account, and every status change is written to the activity log.
+- **Password hashing:** passwords are hashed with Werkzeug (`generate_password_hash` / `check_password_hash`) and never stored in plain text.
+- **Role protection:** registration always assigns `Regular User`, and `profile_controller.py` rejects any `role` field submitted in profile update requests.
+- **Authentication decorators:** `@login_required` verifies the active session user on every request; `@admin_required` additionally checks `user.is_administrator()`.
+- **Task ownership:** `creator_id` always comes from the session. Read/write operations verify ownership via `task.belongs_to(user_id)` and SQL `WHERE creator_id = ?` filters.
+- **SQL injection protection:** all queries use `?` placeholders. Dynamic sorting selects from a fixed `sort_map` dictionary rather than raw user input.
+- **Admin safeguards:** administrators cannot deactivate their own account or any other Administrator account; every status toggle is recorded in `activity_logs`.
+- **Configuration note:** `SECRET_KEY` in `config.py` and `debug=True` in `app.py` are set for local development and should be replaced via environment settings before production deployment.
 
 ## 7. Key Features Explained
 
 ### Search, filter, and sort (`TaskRepository.search_and_filter`)
-- **Search**: `LIKE` on title and description.
-- **Filter**: by status, category, and priority (`All` means no filter).
-- **Sort**: by due date (default, tasks without a date last), creation date, priority (High first), or title.
+- **Search:** `LIKE` on title and description.
+- **Filter:** by status, category, and priority (`All` disables the filter).
+- **Sort:** by due date (default, nulls last), creation date, priority (`High` first), or title.
+
+### Dashboard statistics (`TaskRepository.get_task_statistics`)
+Computes `total`, `pending`, `in_progress`, and `completed` task counts strictly scoped to the logged-in user's `creator_id`.
 
 ### Categories and priorities
-- Categories are created and deleted by their owner (`OrganizationController`). An empty name is rejected.
-- Priorities are fixed: Low, Medium, High (`PriorityRepository`).
+- Users manage their own categories through `OrganizationController`; empty names are rejected.
+- Priorities are constrained to `Low`, `Medium`, and `High`.
 
 ### Activity log
-`ActivityLogRepository.log_action(user_id, action, details)` stores who did what and when. Task create/edit/delete/status/due-date changes are logged by the task repository, and user activation/deactivation is logged by the admin controller. Administrators read the log at `/admin/logs`.
+- `TaskRepository` writes `CREATE_TASK`, `UPDATE_TASK`, `UPDATE_STATUS`, `UPDATE_DUE_DATE`, and `DELETE_TASK` entries inside the same transaction as each task change.
+- `admin_controller.py` logs `ACTIVATE_USER` and `DEACTIVATE_USER` via `ActivityLogRepository.log_action()`.
+- Administrators view recent logs at `/admin/logs` ordered newest first.
 
 ## 8. Running the Project
 
-### Locally
-```bash
-python -m venv venv
-venv\Scripts\activate          # Windows  (Linux/Mac: source venv/bin/activate)
+### Locally (Windows)
+```powershell
+py -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
-python -m database.seed        # creates the database tables and sample data (run once, from the project root)
+python -m database.seed
 python app.py
 ```
 Open `http://127.0.0.1:5000`.
+
+Demo accounts created by `python -m database.seed`:
+- Administrator: `admin` / `AdminPassword123`
+- Regular User: `ahmed_test` / `Password123`
+- Regular User: `other_user` / `Password123`
 
 ### With Docker
 ```bash
 docker build -t task-manager .
 docker run -p 5000:5000 task-manager
 ```
+Database tables are initialized automatically on container startup.
 
 ## 9. Testing
 
-Run all tests from the project root:
+Run all 35 tests from the project root:
 ```bash
 python -m unittest discover -s tests
 ```
 
-| File | What it covers |
-|---|---|
-| `tests/test_tasks.py` | login protection, create/list, validation, ownership |
-| `tests/test_task_write.py` | edit, status, due date, delete, activity log, ownership |
-| `tests/test_organization_admin.py` | categories, search/filter by keyword and priority, admin user management, deactivated login, logging |
+| File | Tests | What it covers |
+|---|---|---|
+| `tests/test_tasks.py` | 8 | login protection, create/list, validation (including required due date), ownership |
+| `tests/test_task_write.py` | 7 | edit, validation, status, due date, delete, activity logging, 403/404 handling |
+| `tests/test_dashboard.py` | 6 | task statistics query, empty state, user isolation, login protection |
+| `tests/test_organization_admin.py` | 10 | categories, keyword search, priority filter, admin user toggle, deactivated login, logging |
+| `tests/test_auth_profile.py` | 4 | register/login/logout, profile updates, role-change blocking, `/admin/logs` access control |
 
-Each test creates a temporary SQLite database, so tests never touch the real data.
+Each test creates and removes a temporary SQLite database so local data is never modified.
 
 ## 10. Continuous Integration
 
-`.github/workflows/ci.yml` runs on every push and pull request to `main`/`master`: it installs the requirements, runs the unit tests, and builds the Docker image. A failing test shows up on the pull request before merging.
+`.github/workflows/ci.yml` runs on every push and pull request to `main` and `master`: it installs `requirements.txt`, executes `python -m unittest discover -s tests`, and builds the Docker image.
 
 ## 11. How to Extend the System
 
-1. Add or change the table in `database/schema.sql` (coordinate with the team, this file is shared).
-2. Add a model class in `models/` if the data needs one.
-3. Put every SQL query in a repository in `repositories/`.
-4. Add the route in a controller (new controllers must be registered as a Blueprint in `app.py`). Protect it with `@login_required` or `@admin_required`.
-5. Add the template in `views/templates/`.
-6. Write tests in `tests/` using `create_app()` and `test_client()`.
+1. Update the schema in `database/schema.sql` (coordinate changes with the team).
+2. Add or update the model class in `models/` if needed.
+3. Put all SQL queries in the matching entity repository inside `repositories/`.
+4. Add routes in a controller (register any new Blueprint in `app.py`) and protect them with `@login_required` or `@admin_required`.
+5. Add or update templates in `views/templates/`.
+6. Add unit tests in `tests/` using `create_app()` and `test_client()`.

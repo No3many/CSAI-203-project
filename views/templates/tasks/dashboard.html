@@ -1,45 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Task Management System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Dashboard - TaskFlow{% endblock %}
+{% block content %}
+{% set pct = ((stats.completed / stats.total) * 100) | round | int if stats.total > 0 else 0 %}
 
-    <h1>Dashboard</h1>
-
-    <p>Welcome, {{ session.get("username") }}! Here is a summary of your tasks.</p>
-
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>Total Tasks</th>
-                <th>Pending</th>
-                <th>In Progress</th>
-                <th>Completed</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{{ stats.total }}</td>
-                <td>{{ stats.pending }}</td>
-                <td>{{ stats.in_progress }}</td>
-                <td>{{ stats.completed }}</td>
-            </tr>
-        </tbody>
-    </table>
-
-    {% if stats.total == 0 %}
-        <p>You have no tasks yet. Create your first task to see your statistics.</p>
-    {% endif %}
-
-    <div class="nav-links">
-        <a href="{{ url_for('tasks.list_tasks') }}" class="primary">My Tasks</a>
-        <a href="{{ url_for('tasks.create_task') }}">Create Task</a>
-        <a href="{{ url_for('home') }}">Home</a>
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="page-subtitle">Welcome, {{ session.get("username") or "User" }}! Here is a summary of your tasks.</p>
     </div>
+    <div class="btn-row">
+        <a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary">+ Create Task</a>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn">My Tasks</a>
+    </div>
+</div>
 
-</body>
-</html>
+<table class="kpi-table">
+    <thead>
+        <tr>
+            <th>Total Tasks</th>
+            <th>Pending</th>
+            <th>In Progress</th>
+            <th>Completed</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>{{ stats.total }}</td>
+            <td>{{ stats.pending }}</td>
+            <td>{{ stats.in_progress }}</td>
+            <td>{{ stats.completed }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="progress-card">
+    <div class="progress-head">
+        <span>Completion Rate</span>
+        <span>{{ pct }}%</span>
+    </div>
+    <div class="progress-track">
+       <div class="progress-fill" data-width="{{ pct }}"></div>
+
+    </div>
+</div>
+
+{% if stats.total == 0 %}
+    <div class="empty-state">
+        <h3>No tasks tracked yet</h3>
+        <p>You have no tasks yet. Create your first task to see your statistics.</p>
+        <a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary">+ Create First Task</a>
+    </div>
+{% endif %}
+<script>
+    document.querySelectorAll('.progress-fill[data-width]').forEach(function (el) {
+        el.style.width = el.dataset.width + '%';
+    });
+</script>
+
+{% endblock %}

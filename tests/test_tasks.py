@@ -72,9 +72,10 @@ class TaskTests(unittest.TestCase):
             self.assertIn(msg, self.create(**overrides).data)
         self.assertEqual(self.count_tasks(), 0)
 
-    def test_due_date_optional(self):
+    def test_due_date_required(self):
         self.login_as(1)
-        self.assertIn(b"Task created successfully", self.create(due_date="").data)
+        self.assertIn(b"Due date is required", self.create(due_date="").data)
+        self.assertEqual(self.count_tasks(), 0)
 
     def test_other_users_category_rejected(self):
         self.login_as(1)

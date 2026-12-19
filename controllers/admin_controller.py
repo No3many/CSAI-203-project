@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, session, url_for
 from controllers.auth_controller import admin_required
 from repositories.activity_log_repository import ActivityLogRepository
 from repositories.user_repository import UserRepository
