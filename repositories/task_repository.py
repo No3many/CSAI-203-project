@@ -196,3 +196,25 @@ class TaskRepository:
 
     def search_by_keyword(self, user_id, keyword):
         return self.search_and_filter(user_id=user_id, query=keyword)
+    def get_task_statistics(self, user_id):
+        conn = get_connection()
+        try:
+            row = conn.execute(
+                """
+                SELECT COUNT(*) AS total,
+                       COALESCE(SUM(status = 'Pending'), 0) AS pending,
+                       COALESCE(SUM(status = 'In Progress'), 0) AS in_progress,
+                       COALESCE(SUM(status = 'Completed'), 0) AS completed
+                FROM tasks
+                WHERE creator_id = ?
+                """,
+                (user_id,),
+            ).fetchone()
+            return {
+                "total": row["total"],
+                "pending": row["pending"],
+                "in_progress": row["in_progress"],
+                "completed": row["completed"],
+            }
+        finally:
+            conn.close()
